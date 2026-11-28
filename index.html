@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Controle de Próteses</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>window.tailwind&&(tailwind.config={theme:{extend:{colors:{brand:{50:'#effcf9',100:'#c9f5ec',200:'#94e9da',500:'#14a38b',600:'#0b8572',700:'#0b6b5d',800:'#0d554b',900:'#0f463f'}},fontFamily:{sans:['"Plus Jakarta Sans"','system-ui','sans-serif']}}}})</script>
+<style>
+/* VOICE: clínico, preciso e calmo, como software de gestão odontológica premium
+   IDEA: a ficha do laboratório de prótese organizada numa mesa de trabalho limpa
+   PICTURE: a tabela de casos com prazos em cores e avatares de pacientes
+   COLOUR and TYPE: fundo cinza-névoa, cartões brancos, verde-água clínico, alertas âmbar e vermelho; Plus Jakarta Sans
+   LAYOUT: barra superior, título com período, laboratórios, indicadores, painel de casos */
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#f4f6f8;color:#0f172a;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.card{background:#fff;border:1px solid #e7ebef;border-radius:16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;white-space:nowrap;line-height:1.4}
+.pill i{width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;font-size:14px;font-weight:600;height:42px;padding:0 18px;transition:background .15s,box-shadow .15s,transform .1s;white-space:nowrap}
+.btn:active{transform:translateY(1px)}
+.btn-p{background:#0b6b5d;color:#fff;box-shadow:0 1px 2px rgba(11,107,93,.3),inset 0 1px 0 rgba(255,255,255,.12)}.btn-p:hover{background:#0d554b}
+.btn-g{background:#fff;border:1px solid #e2e8f0;color:#334155}.btn-g:hover{background:#f8fafc}
+.ibtn{width:34px;height:34px;display:grid;place-items:center;border-radius:9px;color:#64748b;transition:background .15s,color .15s}.ibtn:hover{background:#f1f5f9;color:#0f172a}
+:is(.btn,.ibtn,.inp,.sel,a,button):focus-visible{outline:2px solid #14a38b;outline-offset:2px}
+.inp,.sel{height:42px;width:100%;border:1px solid #e2e8f0;border-radius:10px;padding:0 12px;font-size:16px;background:#fff;color:#0f172a;transition:border-color .15s,box-shadow .15s}
+.inp:focus,.sel:focus{border-color:#14a38b;box-shadow:0 0 0 3px rgba(20,163,139,.15);outline:none}
+.sel{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2364748b' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:34px}
+@media(min-width:768px){.inp,.sel{font-size:14px}}
+.chk{width:17px;height:17px;border-radius:5px;accent-color:#0b6b5d;cursor:pointer}
+dialog::backdrop{background:rgba(15,23,42,.55);backdrop-filter:blur(3px)}
+dialog{border:0;padding:0;border-radius:20px;max-width:min(620px,94vw);width:100%;box-shadow:0 30px 70px rgba(15,23,42,.3)}
+.tbl th{height:44px;padding:0 12px;text-align:left;font-weight:600;color:#64748b;font-size:12px;white-space:nowrap;background:#f8fafb;border-bottom:1px solid #eef1f4}
+.tbl td{padding:16px 12px;vertical-align:top;font-size:14px;border-top:1px solid #f0f2f5}
+.tbl tbody tr{transition:background .12s}.tbl tbody tr:hover{background:#fafcfc}
+.tbl tbody tr:first-child td{border-top:0}
+.av{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.seg{display:inline-flex;background:#f1f4f6;border-radius:12px;padding:4px;gap:2px}
+.seg button{height:34px;padding:0 14px;border-radius:9px;font-size:13px;font-weight:600;color:#64748b;display:flex;align-items:center;gap:8px}
+.seg button.on{background:#fff;color:#0f172a;box-shadow:0 1px 3px rgba(15,23,42,.1)}
+.months{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}.months::-webkit-scrollbar{display:none}
+.months button{height:32px;min-width:42px;padding:0 10px;border-radius:8px;font-size:13px;font-weight:600;color:#64748b;flex:none}
+.months button:hover{background:#f1f5f9;color:#0f172a}.months button.on{background:#0b6b5d;color:#fff}
+.bar{height:4px;border-radius:4px;background:#eef1f4;overflow:hidden}.bar>span{display:block;height:100%;border-radius:4px}
+.lab{transition:border-color .15s,box-shadow .15s,transform .15s}.lab:hover{border-color:#94e9da;box-shadow:0 6px 18px rgba(11,107,93,.08);transform:translateY(-1px)}
+.scrollx{overflow-x:auto;scrollbar-width:thin}
+@media(max-width:900px){.tbl thead{display:none}.tbl tr{display:grid;padding:12px 0;border-top:1px solid #eef1f4}.tbl tbody tr:first-child{border-top:0}.tbl td{border:0;padding:5px 16px;padding-inline-start:9.5em}.tbl td::before{content:attr(data-l);float:left;width:8.5em;margin-left:-9em;color:#94a3b8;font-size:12px;font-weight:600;padding-top:2px}.tbl td:empty{display:none}.tbl td.first{padding-inline-start:16px}.tbl td.first::before{display:none}}
+@media(prefers-reduced-motion:no-preference){.toast{animation:up .35s cubic-bezier(.2,.8,.2,1)}@keyframes up{from{transform:translateY(14px);opacity:0}}}
+</style>
+</head>
+<body class="font-sans">
+<header class="bg-white/90 backdrop-blur border-b border-slate-200/70 sticky top-0 z-30">
+ <div class="max-w-[1440px] mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
+  <a href="#" class="flex items-center gap-3">
+   <span class="w-9 h-9 rounded-xl bg-brand-700 grid place-items-center shadow-sm"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"><path d="M7.5 3.5c-2.6 0-4 2-4 4.6 0 2.3.9 3.6 1.5 5.4.7 2.2.8 7 2.6 7 1.6 0 1.6-4.6 2.4-6.2.4-.8 1.6-.8 2 0 .8 1.6.8 6.2 2.4 6.2 1.8 0 1.9-4.8 2.6-7 .6-1.8 1.5-3.1 1.5-5.4 0-2.6-1.4-4.6-4-4.6-1.8 0-2.6 1-4.5 1s-2.7-1-4.5-1Z"/></svg></span>
+   <span class="leading-tight"><span class="block font-bold text-[15px]">Controle de Próteses</span><span class="block text-xs text-slate-500">Acompanhamento de laboratório</span></span>
+  </a>
+  <div id="sync" class="hidden sm:flex items-center gap-2 text-xs font-semibold text-slate-500"></div>
+ </div>
+</header>
+<main id="app" class="max-w-[1440px] mx-auto px-4 sm:px-8 py-6 sm:py-8"></main>
+<div id="toasts" class="fixed bottom-4 right-4 z-40 flex flex-col gap-3 w-[min(390px,calc(100vw-32px))]"></div>
+<dialog id="dlg"></dialog>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P={flask:'<path d="M10 2v7.5L4.5 19A2 2 0 0 0 6.2 22h11.6a2 2 0 0 0 1.7-3L14 9.5V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/>',ext:'<path d="M7 17 17 7M7 7h10v10"/>',file:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/>',clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',alert:'<path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',check:'<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',plus:'<path d="M5 12h14M12 5v14"/>',pkg:'<path d="m16 16 2 2 4-4"/><path d="M21 10V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l2-1.1"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/>',pkgs:'<path d="M11 21.7a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7Z"/><path d="M12 22V12M3.3 7 12 12l8.7-5"/>',hist:'<path d="M3 12a9 9 0 1 0 9-9 9.8 9.8 0 0 0-6.7 2.7L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/>',pen:'<path d="M21.2 6.8a1 1 0 0 0-4-4L3.8 16.2a2 2 0 0 0-.5.8l-1.3 4.4a.5.5 0 0 0 .6.6l4.4-1.3a2 2 0 0 0 .8-.5Z"/>',trash:'<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/>',cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',l:'<path d="m15 18-6-6 6-6"/>',r:'<path d="m9 18 6-6-6-6"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',back:'<path d="m12 19-7-7 7-7M19 12H5"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',phone:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/>',tool:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9Z"/>',inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1Z"/>'};
+const I=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24">${P[n]}</svg>`;
+
+const DEF={labs:['Samuel','Emanuel','Rainer','Gabriel Medina','Junior'],
+types:['Prótese Total','PPR','Prótese Fixa','Prótese sobre Implante','Flex','Coroa Zircônia','Onlay Zircônia','Protocolo Zircônia','Protocolo Resina','Protocolo Grafeno','Coroa Porcelana','Coroa Resina','Coroa Cerômero','Prótese Removível Provisória','Coroa Provisória','1 elemento','Dentes Individuais','Guia Cirurgico','imediata direta','Placa de bruxismo','Provisória','rolete'],
+procedures:['Moldagem','Rolete em Cera','Montagem dos Dentes','Acrilização','Injetar','Serviço Entregue','Pronto para Entrega','Serviço Parado','Mordida em Cera na Barra','Montagem dos Dentes na Barra','Confecção da Barra','Acabamento','Aguardando moldagem inferior','Ajuste','Colocar dente','Conserto','Coroas em zircônia','Embasar','Entrega','Guia Cirurgico','Imediata','Index inf','Montagem','Placa bruxismo','Polir','Prova dos dentes','Provisória','Reembasar','Remontar','Vazar modelo']};
+const STATUS=['Aguardando','Agendado','Aguardando Ret. Pac.'];
+const MON=['Aguardando Laboratório','No Consultório','Realizado','Concluído'];
+const MES=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+const MESL=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const stCls={'Aguardando':'bg-amber-50 text-amber-700','Agendado':'bg-sky-50 text-sky-700','Aguardando Ret. Pac.':'bg-violet-50 text-violet-700'};
+const monCls={'Aguardando Laboratório':'bg-slate-100 text-slate-700','No Consultório':'bg-teal-50 text-teal-700','Realizado':'bg-blue-50 text-blue-700','Concluído':'bg-emerald-50 text-emerald-700'};
+const AVC=['bg-teal-100 text-teal-800','bg-sky-100 text-sky-800','bg-violet-100 text-violet-800','bg-amber-100 text-amber-800','bg-rose-100 text-rose-800','bg-emerald-100 text-emerald-800','bg-indigo-100 text-indigo-800'];
+const av=n=>{const s=String(n||'?').trim().split(/\s+/);const ini=((s[0]||'?')[0]+(s.length>1?s[s.length-1][0]:'')).toUpperCase();let h=0;for(const ch of String(n))h=(h*31+ch.charCodeAt(0))>>>0;return `<span class="av ${AVC[h%AVC.length]}">${esc(ini)}</span>`};
+
+let cases=[],cfg={...DEF},mode='loading',dbRef=null,canWrite=true,note='';
+const now=new Date();
+const S={year:now.getFullYear(),month:now.getMonth(),tab:'and',q:'',st:'',proc:'',lab:'',prazo:'',lq:'',ltype:''};
+
+/* datas e dias úteis */
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const pd=s=>{if(!s)return null;const[y,m,d]=String(s).slice(0,10).split('-').map(Number);if(!y)return null;return new Date(y,m-1,d)};
+const fd=s=>{const d=pd(s);return d?d.toLocaleDateString('pt-BR'):'Sem prazo'};
+const fdt=s=>{if(!s)return '';const d=new Date(s);return isNaN(d)?'':d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})};
+function biz(a,b){let n=0,d=new Date(a);while(d<b){d.setDate(d.getDate()+1);const w=d.getDay();if(w&&w<6)n++}return n}
+const isDone=c=>c.monitoring==='Concluído'||((c.arches||[]).length>0&&c.arches.every(a=>a.done));
+function dl(c){
+  if(isDone(c))return{k:'done',n:0};
+  const d=pd(c.delivery_date);if(!d)return{k:'none',n:0};
+  const t=today();
+  if(d<t)return{k:'late',n:Math.max(1,biz(d,t))};
+  if(+d===+t)return{k:'today',n:0};
+  const n=biz(t,d);return{k:n<=3?'urgent':'ok',n};
+}
+const dlBadge=c=>{const x=dl(c);
+  if(x.k==='done')return `<span class="pill bg-emerald-50 text-emerald-700">${I('check','!w-3.5 !h-3.5')}Concluído</span>`;
+  if(x.k==='late')return `<span class="pill bg-red-50 text-red-700 ring-1 ring-red-200">${I('alert','!w-3.5 !h-3.5')}${x.n} dia(s) em atraso</span>`;
+  if(x.k==='today')return `<span class="pill bg-orange-50 text-orange-700 ring-1 ring-orange-200">${I('clock','!w-3.5 !h-3.5')}Entrega hoje</span>`;
+  if(x.k==='none')return '';
+  const cls=x.k==='urgent'?'bg-amber-50 text-amber-700 ring-1 ring-amber-200':'bg-emerald-50 text-emerald-700';
+  return `<span class="pill ${cls}">${I('clock','!w-3.5 !h-3.5')}${x.n===0?'Fim de semana':x.n===1?'1 dia útil':x.n+' dias úteis'}</span>`};
+const slug=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const inMonth=c=>{const d=pd(c.send_date)||pd(c.created_at)||pd(c.delivery_date);if(!d)return true;return d.getFullYear()===S.year&&(S.month===null||d.getMonth()===S.month)};
+
+/* armazenamento */
+const LS='proteses-local-v1';
+function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LS)||'{}');cases=j.cases||[];cfg={...DEF,...(j.cfg||{})}}catch(e){}}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({cases,cfg}))}catch(e){}}
+const chains={};
+function q(id,fn){chains[id]=(chains[id]||Promise.resolve()).then(fn).catch(e=>{console.error(e);note='Não foi possível salvar agora. Verifique a internet e tente de novo.';render()});return chains[id]}
+const ok=r=>{if(r.error)throw r.error;return r};
+function putCase(c){const i=cases.findIndex(x=>x.id===c.id);i<0?cases.push(c):cases[i]=c;render();
+  if(mode==='db'){const body=JSON.parse(JSON.stringify(c));delete body.id;q(c.id,()=>dbRef.from('prosthesis_cases').upsert({id:c.id,data:body,updated_at:new Date().toISOString()}).then(ok))}else saveLocal()}
+function delCase(id){cases=cases.filter(x=>x.id!==id);render();if(mode==='db')q(id,()=>dbRef.from('prosthesis_cases').delete().eq('id',id).then(ok));else saveLocal()}
+function putCfg(){render();if(mode==='db')q('cfg',()=>dbRef.from('prosthesis_config').upsert({id:'lists',data:{labs:cfg.labs,types:cfg.types,procedures:cfg.procedures},updated_at:new Date().toISOString()}).then(ok));else saveLocal()}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function logChange(c,changes){c.history=[{at:new Date().toISOString(),changes},...(c.history||[])].slice(0,60)}
+
+/* views */
+function syncBadge(){const el=$('#sync');
+  el.innerHTML=mode==='db'?`<span class="w-2 h-2 rounded-full bg-emerald-500"></span>Sincronizado`:mode==='local'?`<span class="w-2 h-2 rounded-full bg-amber-500"></span>Modo local`:`<span class="w-2 h-2 rounded-full bg-slate-300"></span>Conectando...`}
+
+function top(){const tl=S.month===null?`Ano de ${S.year}`:`${MESL[S.month][0].toUpperCase()+MESL[S.month].slice(1)} de ${S.year}`;return `
+${mode==='local'?'<div class="mb-5 rounded-xl border border-amber-200 bg-amber-50 text-amber-900 text-sm px-4 py-3">Modo local: os dados ficam salvos só neste navegador. Verifique a conexão com a internet.</div>':''}
+${note?`<div class="mb-5 rounded-xl border border-red-200 bg-red-50 text-red-800 text-sm px-4 py-3">${esc(note)}</div>`:''}
+<div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+ <div><p class="text-sm font-semibold text-brand-700 mb-1">${esc(tl)}</p><h1 class="text-[28px] sm:text-[34px] font-extrabold tracking-tight leading-tight">Acompanhamento de Próteses</h1>
+ <p class="text-slate-500 mt-1">Gerencie o fluxo de trabalho das próteses dentárias</p></div>
+ ${canWrite?`<button class="btn btn-p" data-a="new">${I('plus')}Novo acompanhamento</button>`:''}
+</div>
+<div class="card p-2 sm:p-2.5 mb-6 flex flex-wrap items-center gap-2">
+ <div class="flex items-center gap-1 pr-2 md:border-r border-slate-200">
+  <button class="ibtn" data-a="yprev" aria-label="Ano anterior">${I('l')}</button>
+  <span class="font-bold w-12 text-center">${S.year}</span>
+  <button class="ibtn" data-a="ynext" aria-label="Próximo ano">${I('r')}</button></div>
+ <div class="months order-last md:order-none basis-full md:basis-0 flex-1">${MES.map((m,i)=>`<button data-a="mes" data-v="${i}" class="${S.month===i?'on':''}">${m}</button>`).join('')}<button data-a="mes" data-v="all" class="${S.month===null?'on':''}">Ano todo</button></div>
+ <div class="flex items-center gap-3 pl-1 ml-auto"><button class="btn btn-g !h-8 !px-3 !text-[13px]" data-a="hoje">Hoje</button><span class="text-xs font-semibold text-slate-500 whitespace-nowrap">${cases.filter(inMonth).length} registros</span></div>
+</div>`}
+
+function labsBar(){const open=cases.filter(c=>!c.delivered&&!isDone(c));return `
+<div class="mb-6"><div class="flex items-center justify-between mb-3"><h2 class="text-sm font-bold text-slate-700 flex items-center gap-2">${I('flask','text-brand-600')}Laboratórios</h2><span class="hidden sm:inline text-xs text-slate-400">Painéis somente leitura para cada laboratório</span></div>
+<div class="scrollx flex gap-3 pb-1">${cfg.labs.map(l=>{const m=open.filter(c=>c.lab===l),lt=m.filter(c=>dl(c).k==='late').length;return `<a href="#lab-${esc(slug(l))}" class="lab card flex-none w-[230px] p-4 flex items-start gap-3">
+ <span class="w-10 h-10 rounded-xl bg-brand-50 text-brand-700 grid place-items-center flex-none">${I('flask','!w-5 !h-5')}</span>
+ <span class="flex-1"><span class="flex items-center justify-between gap-2"><span class="font-bold text-sm truncate">${esc(l)}</span>${I('ext','!w-4 !h-4 text-slate-400')}</span>
+ <span class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1 text-xs text-slate-500"><span class="whitespace-nowrap">${m.length} em aberto</span>${lt?`<span class="pill !py-0.5 !px-2 bg-red-50 text-red-700">${lt} atrasado(s)</span>`:''}</span></span></a>`}).join('')}</div></div>`}
+
+function kpi(t,n,tot,ic,c1,c2,sub){const pct=tot?Math.round(n/tot*100):0;return `<div class="card p-5">
+ <div class="flex items-start justify-between"><span class="text-sm font-semibold text-slate-500">${t}</span><span class="w-10 h-10 rounded-xl grid place-items-center ${c1}">${I(ic,'!w-5 !h-5')}</span></div>
+ <div class="text-[34px] font-extrabold tracking-tight mt-1 leading-none">${n}</div>
+ <div class="mt-4 bar"><span class="${c2}" style="width:${tot?pct:0}%"></span></div>
+ <div class="text-xs text-slate-400 mt-2">${sub}</div></div>`}
+
+function filtered(){const ql=S.q.trim().toLowerCase();
+  return cases.filter(inMonth).filter(c=>S.tab==='and'?!c.delivered:c.delivered)
+  .filter(c=>!ql||(c.patient_name||'').toLowerCase().includes(ql)||(c.lab||'').toLowerCase().includes(ql))
+  .filter(c=>!S.st||c.status===S.st).filter(c=>!S.proc||c.procedure===S.proc).filter(c=>!S.lab||c.lab===S.lab)
+  .filter(c=>{if(!S.prazo)return true;const k=dl(c).k;return S.prazo==='late'?k==='late':S.prazo==='urgent'?(k==='urgent'||k==='today'):S.prazo==='ok'?k==='ok':k==='done'})
+  .sort((a,b)=>S.tab==='ent'?String(b.delivered_at).localeCompare(String(a.delivered_at)):String(a.delivery_date||'9').localeCompare(String(b.delivery_date||'9')))}
+
+const opt=(arr,v,all)=>`<option value="">${all}</option>`+arr.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('');
+
+function row(c){return `<tr>
+<td data-l="Paciente" class="first"><div class="flex items-center gap-3">${av(c.patient_name)}<div><div class="font-bold text-[14px]">${esc(c.patient_name)}</div>${c.appointment_at?`<div class="text-xs text-brand-700 font-semibold flex items-center gap-1 mt-0.5 whitespace-nowrap">${I('cal','!w-3.5 !h-3.5')}Retorno ${esc(fdt(c.appointment_at))}</div>`:''}${c.patient_phone?`<div class="text-xs text-slate-400 mt-0.5">${esc(c.patient_phone)}</div>`:''}</div></div></td>
+<td data-l="Tipo / Arcada"><div class="space-y-1.5">${(c.arches||[]).map(a=>`<div class="flex items-center gap-2"><span class="text-[10px] font-bold rounded-md px-1.5 py-0.5 ${a.arch==='SUP'?'bg-sky-100 text-sky-800':'bg-violet-100 text-violet-800'}">${a.arch}</span><span class="font-medium text-slate-700 whitespace-nowrap">${esc(a.type)}</span></div>`).join('')}</div></td>
+<td data-l="Paciente (status)"><span class="pill ${stCls[c.status]||'bg-slate-100 text-slate-700'}"><i></i>${esc(c.status)}</span></td>
+<td data-l="Procedimento"><span class="pill bg-indigo-50 text-indigo-700">${I('tool','!w-3.5 !h-3.5')}${esc(c.procedure)}</span></td>
+<td data-l="Monitoramento"><span class="pill ${monCls[c.monitoring]||monCls['Aguardando Laboratório']}"><i></i>${esc(c.monitoring)}</span></td>
+<td data-l="Laboratório"><button class="font-semibold text-slate-700 hover:text-brand-700 hover:underline underline-offset-2" data-a="flab" data-v="${esc(c.lab)}" title="Filtrar por este laboratório">${esc(c.lab)}</button></td>
+<td data-l="Prazo / Entrega"><div class="flex flex-col gap-1.5 items-start"><span class="text-[13px] font-bold text-slate-700">${fd(c.delivery_date)}</span>${c.delivered?`<span class="pill bg-emerald-50 text-emerald-700">${I('pkg','!w-3.5 !h-3.5')}Entregue ${esc(c.delivered_at?new Date(c.delivered_at).toLocaleDateString('pt-BR'):'')}</span>`:dlBadge(c)}</div>
+ ${(c.arches||[]).length?`<div class="mt-2.5 pt-2.5 border-t border-dashed border-slate-200 space-y-1.5">${c.arches.map((a,i)=>`<label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="chk" data-a="arch" data-id="${esc(c.id)}" data-i="${i}" ${a.done?'checked':''} ${canWrite?'':'disabled'} aria-label="${a.arch} concluído"><span class="text-xs font-semibold ${a.done?'text-emerald-700':'text-amber-700'}">${a.done?'Concluído':'Pendente'}</span>${c.arches.length>1?`<span class="text-[10px] font-bold text-slate-400">${a.arch}</span>`:''}</label>`).join('')}</div>`:''}</td>
+<td data-l="Ações"><div class="flex justify-end gap-0.5">
+ ${canWrite?(c.delivered?`<button class="ibtn !text-amber-600 hover:!bg-amber-50" title="Voltar para Em Andamento" data-a="undeliver" data-id="${esc(c.id)}">${I('undo')}</button>`:`<button class="ibtn !text-emerald-600 hover:!bg-emerald-50" title="Marcar como Entregue" data-a="deliver" data-id="${esc(c.id)}">${I('pkg')}</button>`):''}
+ <button class="ibtn" title="Histórico" data-a="hist" data-id="${esc(c.id)}">${I('hist')}</button>
+ ${canWrite?`<button class="ibtn" title="Editar" data-a="edit" data-id="${esc(c.id)}">${I('pen')}</button>
+ <button class="ibtn hover:!text-red-600 hover:!bg-red-50" title="Excluir" data-a="del" data-id="${esc(c.id)}">${I('trash')}</button>`:''}
+</div></td></tr>`}
+
+function main(){
+  const mc=cases.filter(inMonth),and=mc.filter(c=>!c.delivered),ent=mc.filter(c=>c.delivered);
+  const late=and.filter(c=>dl(c).k==='late').length,done=and.filter(isDone).length,prog=and.length-late-done;
+  const list=filtered(),anyF=S.q||S.st||S.proc||S.lab||S.prazo;
+  return top()+labsBar()+`
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+ ${kpi('Total de casos',and.length,and.length,'file','bg-sky-50 text-sky-600','bg-sky-500','Casos ativos no período')}
+ ${kpi('Em andamento',prog,and.length,'clock','bg-amber-50 text-amber-600','bg-amber-400',`${and.length?Math.round(prog/and.length*100):0}% do total`)}
+ ${kpi('Em atraso',late,and.length,'alert','bg-red-50 text-red-600','bg-red-500',`${and.length?Math.round(late/and.length*100):0}% do total`)}
+ ${kpi('Concluídos',done,and.length,'check','bg-emerald-50 text-emerald-600','bg-emerald-500','Prontos para entrega')}
+</div>
+<section class="card overflow-hidden">
+ <div class="px-4 sm:px-5 pt-4 pb-4 border-b border-slate-100 flex flex-col gap-4">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+   <div class="seg"><button data-a="tab" data-v="and" class="${S.tab==='and'?'on':''}">${I('clock')}Em andamento <span class="text-[11px] rounded-full bg-slate-200/70 px-2 py-0.5">${and.length}</span></button>
+   <button data-a="tab" data-v="ent" class="${S.tab==='ent'?'on':''}">${I('pkgs')}Entregues <span class="text-[11px] rounded-full bg-emerald-100 text-emerald-700 px-2 py-0.5">${ent.length}</span></button></div>
+   <span class="text-xs font-semibold text-slate-400">${list.length} exibido(s)${anyF?` · <button data-a="clear" class="text-brand-700 hover:underline">Limpar filtros</button>`:''}</span>
+  </div>
+  <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,1fr))] gap-2.5">
+   <div class="relative sm:col-span-2 xl:col-span-1"><span class="absolute left-3.5 top-[13px] text-slate-400">${I('search')}</span><input id="fq" class="inp !pl-10 !bg-slate-50 focus:!bg-white" placeholder="Buscar paciente ou laboratório..." value="${esc(S.q)}"></div>
+   <select class="sel" data-f="st" aria-label="Status">${opt(STATUS,S.st,'Todos os status')}</select>
+   <select class="sel" data-f="proc" aria-label="Procedimento">${opt(cfg.procedures,S.proc,'Todos os procedimentos')}</select>
+   <select class="sel" data-f="lab" aria-label="Laboratório">${opt(cfg.labs,S.lab,'Todos os laboratórios')}</select>
+   <select class="sel" data-f="prazo" aria-label="Prazo"><option value="">Todos os prazos</option>${[['late','Em atraso'],['urgent','Urgente (até 3 dias úteis)'],['ok','No prazo'],['done','Concluídos']].map(([v,t])=>`<option value="${v}" ${S.prazo===v?'selected':''}>${t}</option>`).join('')}</select>
+  </div>
+ </div>
+ <div class="scrollx"><table class="tbl w-full"><thead><tr><th>Paciente</th><th>Tipo / Arcada</th><th>Paciente</th><th>Procedimento</th><th>Monitoramento</th><th>Laboratório</th><th>Prazo / Entrega</th><th class="!text-right">Ações</th></tr></thead>
+ <tbody>${list.map(row).join('')||`<tr><td colspan="8" class="!p-0"><div class="py-16 px-6 text-center"><span class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 grid place-items-center mx-auto mb-4">${I('inbox','!w-7 !h-7')}</span><p class="font-bold">${mode==='loading'?'Carregando casos...':cases.length?'Nenhum caso encontrado':'Nenhum acompanhamento ainda'}</p><p class="text-sm text-slate-500 mt-1">${mode==='loading'?'':cases.length?'Ajuste os filtros ou escolha outro mês.':'Cadastre o primeiro caso para começar a acompanhar os prazos.'}</p>${!cases.length&&mode!=='loading'&&canWrite?`<button class="btn btn-p mt-5" data-a="new">${I('plus')}Novo acompanhamento</button>`:''}</div></td></tr>`}</tbody></table></div>
+</section>`}
+
+function labView(name){
+  const t=today();const ql=S.lq.trim().toLowerCase();
+  const mine=cases.filter(c=>c.lab===name&&!c.delivered&&!isDone(c));
+  const vis=mine.filter(c=>!ql||(c.patient_name||'').toLowerCase().includes(ql)).filter(c=>!S.ltype||(c.arches||[]).some(a=>a.type===S.ltype));
+  const g={late:[],today:[],fut:[]};
+  vis.forEach(c=>{const d=pd(c.delivery_date);if(!d||d>t)g.fut.push(c);else if(+d===+t)g.today.push(c);else g.late.push(c)});
+  const all={late:mine.filter(c=>{const d=pd(c.delivery_date);return d&&d<t}).length,today:mine.filter(c=>{const d=pd(c.delivery_date);return d&&+d===+t}).length};
+  all.fut=mine.length-all.late-all.today;
+  const srt=a=>a.sort((x,y)=>String(x.delivery_date).localeCompare(String(y.delivery_date)));
+  const item=(c,k)=>{const d=pd(c.delivery_date);const n=d?(k==='late'?Math.round((t-d)/864e5):biz(t,d)):0;
+    const b=k==='late'?`<span class="pill bg-red-50 text-red-700 ring-1 ring-red-200">${I('alert','!w-3.5 !h-3.5')}Urgência pendente · ${n} dia(s)</span>`:k==='today'?`<span class="pill bg-amber-50 text-amber-700 ring-1 ring-amber-200">${I('clock','!w-3.5 !h-3.5')}Entrega hoje</span>`:`<span class="pill bg-emerald-50 text-emerald-700">${I('clock','!w-3.5 !h-3.5')}${d?`Faltam ${n} dia(s) útil(eis)`:'Sem prazo'}</span>`;
+    const bc={late:'before:bg-red-500',today:'before:bg-amber-400',fut:'before:bg-emerald-500'}[k];
+    return `<div class="card relative overflow-hidden p-4 pl-5 flex flex-wrap justify-between gap-3 before:absolute before:left-0 before:top-0 before:bottom-0 before:w-1 ${bc}"><div class="flex gap-3">${av(c.patient_name)}<div><div class="font-bold">${esc(c.patient_name)}</div><div class="text-sm text-slate-500 mt-1">${esc((c.arches||[]).map(a=>a.arch+' · '+a.type).join('  /  ')||'—')}</div><div class="text-sm text-slate-500 flex items-center gap-1.5 mt-0.5">${I('tool','!w-3.5 !h-3.5')}${esc(c.procedure)}</div></div></div><div class="flex flex-col items-end gap-1.5"><span class="text-[13px] font-bold text-slate-700">${fd(c.delivery_date)}</span>${b}</div></div>`};
+  const sec=(k,tt,ic,col)=>g[k].length?`<h2 class="flex items-center gap-2 text-sm font-bold ${col} mt-8 mb-3">${I(ic)}${tt} <span class="text-slate-400 font-semibold">${g[k].length}</span></h2><div class="space-y-2.5">${srt(g[k]).map(c=>item(c,k)).join('')}</div>`:'';
+  const types=[...new Set(mine.flatMap(c=>(c.arches||[]).map(a=>a.type)))];
+  const stat=(n,l,ic,c)=>`<div class="card p-5"><div class="flex items-center justify-between"><span class="text-sm font-semibold text-slate-500">${l}</span><span class="w-9 h-9 rounded-xl grid place-items-center ${c}">${I(ic)}</span></div><div class="text-3xl font-extrabold mt-1">${n}</div></div>`;
+  return `<div class="max-w-4xl mx-auto">
+<a href="#" class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-brand-700 mb-5">${I('back')}Voltar ao painel</a>
+<div class="rounded-2xl bg-brand-800 text-white p-6 sm:p-7 relative overflow-hidden">
+ <svg class="absolute -right-6 -bottom-10 opacity-10" width="200" height="200" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.2"><path d="M10 2v7.5L4.5 19A2 2 0 0 0 6.2 22h11.6a2 2 0 0 0 1.7-3L14 9.5V2"/><path d="M8.5 2h7M7 16h10"/></svg>
+ <p class="text-sm font-semibold text-brand-200">Painel do laboratório</p>
+ <h1 class="text-3xl font-extrabold tracking-tight mt-1">${esc(name)}</h1>
+ <p class="text-sm text-white/70 mt-1">Visualização dos trabalhos em andamento · Somente leitura</p>
+ <div class="flex flex-wrap gap-2 mt-4 text-xs font-semibold"><span class="rounded-full bg-white/10 px-3 py-1">${all.late+all.today} pendente(s) · atrasados + hoje</span><span class="rounded-full bg-white/10 px-3 py-1">${mine.length} em andamento</span></div>
+</div>
+<div class="grid grid-cols-3 gap-3 mt-4">${stat(all.late,'Atrasados','alert','bg-red-50 text-red-600')}${stat(all.today,'Entrega hoje','clock','bg-amber-50 text-amber-600')}${stat(all.fut,'Futuros','check','bg-emerald-50 text-emerald-600')}</div>
+<div class="flex flex-wrap gap-2.5 mt-5"><div class="relative flex-1 min-w-[200px]"><span class="absolute left-3.5 top-[13px] text-slate-400">${I('search')}</span><input id="lq" class="inp !pl-10" placeholder="Buscar paciente..." value="${esc(S.lq)}"></div>
+<select class="sel !w-auto min-w-[180px]" data-f="ltype" aria-label="Tipo">${opt(types,S.ltype,'Todos os tipos')}</select></div>
+${mode==='loading'?'<p class="text-slate-500 mt-8 text-center">Carregando...</p>':(sec('late','Atrasados','alert','text-red-600')+sec('today','Entrega hoje','clock','text-amber-600')+sec('fut','Futuros','clock','text-emerald-700'))||`<div class="card mt-6 py-14 text-center"><span class="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 grid place-items-center mx-auto mb-3">${I('check','!w-7 !h-7')}</span><p class="font-bold">Tudo em dia</p><p class="text-sm text-slate-500">Nenhum trabalho pendente para este laboratório.</p></div>`}
+</div>`}
+
+function render(){
+  const h=location.hash.slice(1),f=document.activeElement&&document.activeElement.id,pos=f&&document.activeElement.selectionStart;
+  const lab=h.startsWith('lab-')?cfg.labs.find(l=>slug(l)===h.slice(4))||[...new Set(cases.map(c=>c.lab))].find(l=>slug(l)===h.slice(4)):null;
+  $('#app').innerHTML=lab?labView(lab):main();
+  if(f&&(f==='fq'||f==='lq')){const e=$('#'+f);if(e){e.focus();try{e.setSelectionRange(pos,pos)}catch(_){}}}
+  syncBadge();toasts(lab);
+}
+
+let dismissed={};
+function toasts(lab){
+  const open=cases.filter(c=>!c.delivered);
+  const urg=open.filter(c=>['urgent','today'].includes(dl(c).k)),late=open.filter(c=>dl(c).k==='late');
+  const names=a=>esc(a.slice(0,3).map(c=>c.patient_name).join(', '))+(a.length>3?` e mais ${a.length-3}`:'');
+  const t=[];
+  if(!lab&&urg.length&&!dismissed.u)t.push(['u',`${urg.length} caso(s) com prazo urgente`,names(urg),'bg-amber-50 text-amber-600','clock','urgent']);
+  if(!lab&&late.length&&!dismissed.l)t.push(['l',`${late.length} caso(s) em atraso`,names(late),'bg-red-50 text-red-600','alert','late']);
+  $('#toasts').innerHTML=t.map(([k,a,b,c,ic,pz])=>`<div class="toast card !rounded-2xl shadow-xl p-4 pr-10 relative flex gap-3"><span class="w-9 h-9 rounded-xl grid place-items-center flex-none ${c}">${I(ic)}</span><div><div class="font-bold text-sm">${a}</div><div class="text-xs text-slate-500 mt-0.5">${b}</div><button class="text-xs font-bold text-brand-700 mt-2 hover:underline" data-a="seeprazo" data-v="${pz}">Ver casos</button></div><button class="absolute top-2.5 right-2.5 ibtn !w-7 !h-7" data-a="dismiss" data-v="${k}" aria-label="Fechar">${I('x','!w-3.5 !h-3.5')}</button></div>`).join('');
+}
+
+/* formulário */
+const ADD='__add__';
+function selWith(name,arr,v,addTxt,ph){return `<select class="sel" name="${name}" data-add="${name}">${ph?`<option value="">${ph}</option>`:''}${arr.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')}${addTxt?`<option value="${ADD}">${addTxt}</option>`:''}</select><div class="hidden gap-2 mt-2" data-newbox="${name}"><input class="inp" placeholder="Novo nome..."><button type="button" class="btn btn-p !h-[42px]" data-a="addopt" data-v="${name}">Adicionar</button></div>`}
+function form(c){
+  const e=c||{arches:[{arch:'SUP',type:'Prótese Total'}],status:'Aguardando',procedure:'Moldagem',monitoring:'Aguardando Laboratório'};
+  const ar=k=>(e.arches||[]).find(a=>a.arch===k);
+  const L='block text-[13px] font-semibold text-slate-700 mb-1.5';
+  const H=(ic,t)=>`<h3 class="flex items-center gap-2 text-xs font-bold text-brand-700 mb-3">${I(ic,'!w-4 !h-4')}${t}</h3>`;
+  return `<form id="frm" class="flex flex-col max-h-[92vh]">
+<div class="px-6 pt-6 pb-4 flex justify-between items-start gap-4 border-b border-slate-100"><div class="flex gap-3"><span class="w-10 h-10 rounded-xl bg-brand-50 text-brand-700 grid place-items-center flex-none">${I(c?'pen':'plus','!w-5 !h-5')}</span><div><h2 class="text-lg font-extrabold">${c?'Editar acompanhamento':'Novo acompanhamento'}</h2>
+<p class="text-sm text-slate-500">${c?'Atualize as informações deste caso.':'Preencha as informações para criar um novo acompanhamento de prótese.'}</p></div></div><button type="button" data-a="close" class="ibtn" aria-label="Fechar">${I('x')}</button></div>
+<div class="px-6 py-5 overflow-y-auto space-y-6">
+ <div>${H('user','Paciente')}<div class="grid sm:grid-cols-2 gap-4">
+ <div class="sm:col-span-2"><label class="${L}" for="pn">Nome do paciente</label><input id="pn" class="inp" name="patient_name" required placeholder="Digite o nome do paciente" value="${esc(e.patient_name)}"></div>
+ <div><label class="${L}" for="pp">Telefone</label><input id="pp" class="inp" type="tel" name="patient_phone" placeholder="(00) 00000-0000" value="${esc(e.patient_phone)}"></div>
+ <div><label class="${L}" for="ap">Retorno agendado (data e hora)</label><input id="ap" class="inp" type="datetime-local" name="appointment_at" value="${esc(e.appointment_at)}"></div></div></div>
+ <div>${H('flask','Trabalho')}<div class="space-y-4">
+ <div><label class="${L}">Laboratório</label>${selWith('lab',cfg.labs,e.lab,'Adicionar novo laboratório...','Selecione o laboratório')}</div>
+ <div><span class="${L}">Tipo de prótese e arcada</span><div class="grid sm:grid-cols-2 gap-3">
+ ${['SUP','INF'].map(k=>`<div class="rounded-xl border border-slate-200 bg-slate-50/60 p-3"><label class="flex items-center gap-2 text-xs font-bold text-slate-700 mb-2 cursor-pointer"><input type="checkbox" class="chk" name="use_${k}" ${ar(k)?'checked':''}>${k==='SUP'?'Arcada superior':'Arcada inferior'}</label>${selWith('type_'+k,cfg.types,(ar(k)||{}).type||'Prótese Total','Adicionar novo tipo...')}</div>`).join('')}
+ </div></div>
+ <div class="grid sm:grid-cols-2 gap-4"><div><label class="${L}">Procedimento</label>${selWith('procedure',cfg.procedures,e.procedure,'Adicionar novo...')}</div>
+ <div><label class="${L}">Status do paciente</label><select class="sel" name="status">${STATUS.map(x=>`<option ${x===e.status?'selected':''}>${x}</option>`).join('')}</select></div></div>
+ <div><label class="${L}">Monitoramento</label><select class="sel" name="monitoring">${MON.map(x=>`<option ${x===e.monitoring?'selected':''}>${x}</option>`).join('')}</select></div></div></div>
+ <div>${H('cal','Datas')}<div class="grid sm:grid-cols-2 gap-4">
+ <div><label class="${L}" for="sd">Data de envio</label><input id="sd" class="inp" type="date" name="send_date" value="${esc(e.send_date)}"></div>
+ <div><label class="${L}" for="dd">Data de entrega</label><input id="dd" class="inp" type="date" name="delivery_date" value="${esc(e.delivery_date)}"></div></div></div>
+ <p id="ferr" class="text-sm text-red-600 font-medium hidden"></p>
+</div>
+<div class="flex justify-end gap-2 px-6 py-4 border-t border-slate-100 bg-slate-50/70 rounded-b-[20px]"><button type="button" data-a="close" class="btn btn-g">Cancelar</button><button class="btn btn-p">${c?'Salvar alterações':'Criar acompanhamento'}</button></div>
+<input type="hidden" name="id" value="${esc(e.id||'')}"></form>`}
+const LBL={patient_name:'Nome',patient_phone:'Telefone',lab:'Laboratório',send_date:'Data de envio',appointment_at:'Retorno do paciente',status:'Status',procedure:'Procedimento',monitoring:'Monitoramento',delivery_date:'Data de entrega',arches:'Tipo / Arcada'};
+function openDlg(html){const d=$('#dlg');d.innerHTML=html;d.showModal()}
+function submit(f){
+  const v=k=>(f.elements[k]?.value||'').trim();
+  const arches=['SUP','INF'].filter(k=>f.elements['use_'+k].checked).map(k=>({arch:k,type:v('type_'+k)}));
+  const err=$('#ferr');
+  const fail=m=>{err.textContent=m;err.classList.remove('hidden')};
+  if(!v('lab')||v('lab')===ADD)return fail('Selecione o laboratório.');
+  if(!arches.length)return fail('Marque pelo menos uma arcada.');
+  if(arches.some(a=>!a.type||a.type===ADD)||v('procedure')===ADD)return fail('Conclua a inclusão do novo item ou escolha um da lista.');
+  const old=cases.find(c=>c.id===v('id'));
+  const c={...(old||{id:uid(),created_at:new Date().toISOString(),delivered:false,history:[]}),
+    patient_name:v('patient_name'),patient_phone:v('patient_phone'),lab:v('lab'),send_date:v('send_date'),appointment_at:v('appointment_at'),
+    status:v('status'),procedure:v('procedure'),monitoring:v('monitoring'),delivery_date:v('delivery_date')};
+  c.arches=arches.map(a=>{const o=(old?.arches||[]).find(x=>x.arch===a.arch&&x.type===a.type);return{...a,done:o?!!o.done:false}});
+  if(old){const ch=[];for(const k in LBL){const a=k==='arches'?old.arches.map(x=>x.arch+' '+x.type).join(', '):old[k]||'',b=k==='arches'?c.arches.map(x=>x.arch+' '+x.type).join(', '):c[k]||'';if(a!==b)ch.push({f:LBL[k],from:a,to:b})}
+    if(!ch.length){$('#dlg').close();return}logChange(c,ch)}
+  else logChange(c,[{f:'Criado',from:'',to:c.patient_name}]);
+  putCase(c);$('#dlg').close();
+}
+
+/* eventos */
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id,c=id&&cases.find(x=>x.id===id);
+  if(a==='yprev'){S.year--;render()}else if(a==='ynext'){S.year++;render()}
+  else if(a==='hoje'){S.year=now.getFullYear();S.month=now.getMonth();render()}
+  else if(a==='mes'){S.month=b.dataset.v==='all'?null:+b.dataset.v;render()}
+  else if(a==='tab'){S.tab=b.dataset.v;render()}
+  else if(a==='flab'){S.lab=b.dataset.v;render()}
+  else if(a==='clear'){Object.assign(S,{q:'',st:'',proc:'',lab:'',prazo:''});render()}
+  else if(a==='seeprazo'){Object.assign(S,{tab:'and',prazo:b.dataset.v,month:null});if(location.hash)location.hash='';render();$('table')?.scrollIntoView({behavior:'smooth',block:'start'})}
+  else if(a==='dismiss'){dismissed[b.dataset.v]=1;render()}
+  else if(a==='new')openDlg(form());
+  else if(a==='edit'&&c)openDlg(form(c));
+  else if(a==='close')$('#dlg').close();
+  else if(a==='deliver'&&c){const n={...c,delivered:true,delivered_at:new Date().toISOString()};logChange(n,[{f:'Entrega',from:'Em andamento',to:'Entregue'}]);putCase(n)}
+  else if(a==='undeliver'&&c){const n={...c,delivered:false,delivered_at:null};logChange(n,[{f:'Entrega',from:'Entregue',to:'Em andamento'}]);putCase(n)}
+  else if(a==='del'&&c)openDlg(`<div class="p-6"><span class="w-11 h-11 rounded-xl bg-red-50 text-red-600 grid place-items-center mb-4">${I('trash','!w-5 !h-5')}</span><h2 class="text-lg font-extrabold">Excluir acompanhamento?</h2><p class="text-sm text-slate-500 mt-1.5">O caso de <b class="text-slate-800">${esc(c.patient_name)}</b> será removido permanentemente, junto com seu histórico.</p><div class="flex justify-end gap-2 mt-6"><button data-a="close" class="btn btn-g">Cancelar</button><button data-a="delok" data-id="${esc(c.id)}" class="btn bg-red-600 text-white hover:bg-red-700">Excluir</button></div></div>`);
+  else if(a==='delok'){delCase(id);$('#dlg').close()}
+  else if(a==='hist'&&c)openDlg(`<div class="flex flex-col max-h-[88vh]"><div class="px-6 pt-6 pb-4 border-b border-slate-100 flex justify-between gap-4"><div class="flex gap-3"><span class="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 grid place-items-center flex-none">${I('hist','!w-5 !h-5')}</span><div><h2 class="text-lg font-extrabold">Histórico de alterações</h2><p class="text-sm text-slate-500">${esc(c.patient_name)}</p></div></div><button data-a="close" class="ibtn" aria-label="Fechar">${I('x')}</button></div><div class="px-6 py-5 overflow-y-auto">${(c.history||[]).length?`<ol class="relative border-l-2 border-slate-100 ml-2 space-y-5">${c.history.map(h=>`<li class="pl-5 relative"><span class="absolute -left-[7px] top-1 w-3 h-3 rounded-full bg-brand-500 ring-4 ring-white"></span><div class="text-xs font-semibold text-slate-400">${esc(new Date(h.at).toLocaleString('pt-BR'))}</div>${(h.changes||[]).map(x=>`<div class="text-sm mt-1"><span class="font-bold">${esc(x.f)}</span> ${x.from?`<span class="text-slate-400 line-through">${esc(x.from)}</span> <span class="text-slate-400">→</span> `:''}<span class="font-medium">${esc(x.to)}</span></div>`).join('')}</li>`).join('')}</ol>`:'<p class="text-sm text-slate-500 text-center py-8">Nenhuma alteração registrada ainda.</p>'}</div></div>`);
+  else if(a==='addopt'){const box=b.parentElement,inp=box.querySelector('input'),val=inp.value.trim(),nm=b.dataset.v;if(!val)return;
+    const key=nm==='lab'?'labs':nm==='procedure'?'procedures':'types';if(!cfg[key].includes(val)){cfg={...cfg,[key]:[...cfg[key],val]};putCfg()}
+    document.querySelectorAll(`select[data-add^="${nm.startsWith('type_')?'type_':nm}"]`).forEach(s=>{if(![...s.options].some(o=>o.value===val)){const o=new Option(val,val);s.insertBefore(o,s.querySelector(`option[value="${ADD}"]`))}});
+    const s=$(`select[data-add="${nm}"]`);s.value=val;box.classList.add('hidden');box.classList.remove('flex');inp.value=''}
+});
+document.addEventListener('change',ev=>{const t=ev.target;
+  if(t.dataset.f){S[t.dataset.f]=t.value;render()}
+  else if(t.dataset.add){const box=document.querySelector(`[data-newbox="${t.dataset.add}"]`);if(t.value===ADD){box.classList.remove('hidden');box.classList.add('flex');box.querySelector('input').focus()}else{box.classList.add('hidden');box.classList.remove('flex')}}
+  else if(t.dataset.a==='arch'){const c=cases.find(x=>x.id===t.dataset.id);if(!c)return;const n={...c,arches:c.arches.map((a,i)=>i==+t.dataset.i?{...a,done:t.checked}:a)};const a=n.arches[+t.dataset.i];logChange(n,[{f:a.arch+' '+a.type,from:t.checked?'Pendente':'Concluído',to:t.checked?'Concluído':'Pendente'}]);putCase(n)}
+});
+document.addEventListener('input',ev=>{if(ev.target.id==='fq'){S.q=ev.target.value;render()}else if(ev.target.id==='lq'){S.lq=ev.target.value;render()}});
+document.addEventListener('submit',ev=>{ev.preventDefault();submit(ev.target)});
+$('#dlg').addEventListener('click',ev=>{if(ev.target.id==='dlg')ev.target.close()});
+window.addEventListener('hashchange',()=>{S.lq='';S.ltype='';render();try{scrollTo(0,0)}catch(e){}});
+
+/* inicialização */
+render();
+(async()=>{
+  const URL='https://mgbomziouiadrbmxcpga.supabase.co',KEY='sb_publishable_rIaKezGuTiHRh9XVBk72qw_MkqP5enz';
+  if(!window.supabase){mode='local';loadLocal();note='Não foi possível conectar ao servidor. Os dados estão sendo salvos só neste aparelho.';render();return}
+  const sb=window.supabase.createClient(URL,KEY,{auth:{persistSession:false}});dbRef=sb;
+  async function load(){
+    const [a,b]=await Promise.all([sb.from('prosthesis_cases').select('id,data').limit(5000),sb.from('prosthesis_config').select('data').eq('id','lists').maybeSingle()]);
+    if(a.error)throw a.error;
+    cases=a.data.map(r=>({...r.data,id:r.id}));
+    if(b.data&&b.data.data){const d=b.data.data;cfg={labs:d.labs||DEF.labs,types:d.types||DEF.types,procedures:d.procedures||DEF.procedures}}
+    mode='db';if(note.startsWith('Não foi possível carregar'))note='';render();
+  }
+  try{await load()}catch(e){console.error(e);note='Não foi possível carregar os dados. Verifique a internet e recarregue a página.';mode='db';render();return}
+  let t=null;const again=()=>{clearTimeout(t);t=setTimeout(()=>load().catch(()=>{}),400)};
+  sb.channel('proteses').on('postgres_changes',{event:'*',schema:'public',table:'prosthesis_cases'},again).on('postgres_changes',{event:'*',schema:'public',table:'prosthesis_config'},again).subscribe();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)again()});
+})();
+}
+</script>
+</body>
+</html>
