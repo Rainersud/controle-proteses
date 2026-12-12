@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Controle de Próteses</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b6b5d">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com/3.4.16"></script>
@@ -50,6 +54,33 @@ dialog{border:0;padding:0;border-radius:20px;max-width:min(620px,94vw);width:100
 .lab{transition:border-color .15s,box-shadow .15s,transform .15s}.lab:hover{border-color:#94e9da;box-shadow:0 6px 18px rgba(11,107,93,.08);transform:translateY(-1px)}
 .scrollx{overflow-x:auto;scrollbar-width:thin}
 @media(max-width:900px){.tbl thead{display:none}.tbl tr{display:grid;padding:12px 0;border-top:1px solid #eef1f4}.tbl tbody tr:first-child{border-top:0}.tbl td{border:0;padding:5px 16px;padding-inline-start:9.5em}.tbl td::before{content:attr(data-l);float:left;width:8.5em;margin-left:-9em;color:#94a3b8;font-size:12px;font-weight:600;padding-top:2px}.tbl td:empty{display:none}.tbl td.first{padding-inline-start:16px}.tbl td.first::before{display:none}}
+#print{display:none}
+@media print{
+ @page{size:A4 portrait;margin:9mm}
+ body{background:#fff!important}
+ body>*:not(#print){display:none!important}
+ #print{display:block!important;font-family:"Plus Jakarta Sans",Arial,sans-serif;color:#000;font-size:10.5pt}
+}
+.os{height:134mm;display:flex;flex-direction:column;gap:2.2mm;break-inside:avoid;page-break-inside:avoid}
+.os+.cut{border-top:1px dashed #777;margin:3mm 0;position:relative;height:0}
+.cut span{position:absolute;left:50%;top:-2.2mm;transform:translateX(-50%);background:#fff;padding:0 3mm;font-size:7.5pt;color:#555}
+.os-h{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #000;padding-bottom:2mm}
+.os-h b.cl{font-size:14pt;display:block}
+.os-h small{display:block;font-size:8.5pt;color:#333}
+.os-t{text-align:right}.os-t .k{font-size:8pt;font-weight:700;letter-spacing:.02em}
+.os-t .n{font-size:17pt;font-weight:800;line-height:1.1}
+.os-g{display:grid;gap:0;border:1px solid #000;border-radius:2mm;overflow:hidden}
+.os-g>div{padding:1.4mm 2.4mm;border-right:1px solid #000;border-bottom:1px solid #000}
+.os-g .l{display:block;font-size:7pt;font-weight:700;color:#444;text-transform:none}
+.os-g .v{font-size:10.5pt;font-weight:600;min-height:4.2mm}
+.os table{width:100%;border-collapse:collapse;font-size:10pt}
+.os th,.os td{border:1px solid #000;padding:1.3mm 2.4mm;text-align:left}
+.os th{font-size:7.5pt;background:#eee}
+.os .box{display:inline-block;width:3.4mm;height:3.4mm;border:1px solid #000;vertical-align:-0.5mm;margin-right:1.5mm;text-align:center;font-size:8pt;line-height:3.2mm}
+.os .obs{border:1px solid #000;border-radius:2mm;padding:1.6mm 2.4mm;flex:1;min-height:14mm;white-space:pre-wrap}
+.os .sig{display:grid;grid-template-columns:1fr 1fr;gap:10mm;margin-top:auto;padding-top:7mm;font-size:8pt;text-align:center}
+.os .sig div{border-top:1px solid #000;padding-top:1mm}
+.os .via{font-size:7.5pt;font-weight:700;border:1px solid #000;border-radius:99px;padding:.4mm 2.4mm;display:inline-block;margin-top:1mm}
 @media(prefers-reduced-motion:no-preference){.toast{animation:up .35s cubic-bezier(.2,.8,.2,1)}@keyframes up{from{transform:translateY(14px);opacity:0}}}
 </style>
 </head>
@@ -60,23 +91,29 @@ dialog{border:0;padding:0;border-radius:20px;max-width:min(620px,94vw);width:100
    <span class="w-9 h-9 rounded-xl bg-brand-700 grid place-items-center shadow-sm"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"><path d="M7.5 3.5c-2.6 0-4 2-4 4.6 0 2.3.9 3.6 1.5 5.4.7 2.2.8 7 2.6 7 1.6 0 1.6-4.6 2.4-6.2.4-.8 1.6-.8 2 0 .8 1.6.8 6.2 2.4 6.2 1.8 0 1.9-4.8 2.6-7 .6-1.8 1.5-3.1 1.5-5.4 0-2.6-1.4-4.6-4-4.6-1.8 0-2.6 1-4.5 1s-2.7-1-4.5-1Z"/></svg></span>
    <span class="leading-tight"><span class="block font-bold text-[15px]">Controle de Próteses</span><span class="block text-xs text-slate-500">Acompanhamento de laboratório</span></span>
   </a>
-  <div id="sync" class="hidden sm:flex items-center gap-2 text-xs font-semibold text-slate-500"></div>
+  <div class="flex items-center gap-2">
+   <div id="sync" class="hidden sm:flex items-center gap-2 text-xs font-semibold text-slate-500 mr-2"></div>
+   <button id="installBtn" class="btn btn-g !h-9 !px-3 !text-[13px] hidden" data-a="install"><svg class="ic" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4M12 7v6M9 10l3 3 3-3"/></svg><span class="hidden sm:inline">Instalar no computador</span></button>
+   <button class="ibtn" data-a="settings" title="Dados da clínica (OS)" aria-label="Configurações"><svg class="ic !w-5 !h-5" viewBox="0 0 24 24"><path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.7l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+  </div>
  </div>
 </header>
 <main id="app" class="max-w-[1440px] mx-auto px-4 sm:px-8 py-6 sm:py-8"></main>
 <div id="toasts" class="fixed bottom-4 right-4 z-40 flex flex-col gap-3 w-[min(390px,calc(100vw-32px))]"></div>
 <dialog id="dlg"></dialog>
+<div id="print" aria-hidden="true"></div>
 
 <script>
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const P={flask:'<path d="M10 2v7.5L4.5 19A2 2 0 0 0 6.2 22h11.6a2 2 0 0 0 1.7-3L14 9.5V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/>',ext:'<path d="M7 17 17 7M7 7h10v10"/>',file:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/>',clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',alert:'<path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',check:'<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',plus:'<path d="M5 12h14M12 5v14"/>',pkg:'<path d="m16 16 2 2 4-4"/><path d="M21 10V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l2-1.1"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/>',pkgs:'<path d="M11 21.7a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7Z"/><path d="M12 22V12M3.3 7 12 12l8.7-5"/>',hist:'<path d="M3 12a9 9 0 1 0 9-9 9.8 9.8 0 0 0-6.7 2.7L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/>',pen:'<path d="M21.2 6.8a1 1 0 0 0-4-4L3.8 16.2a2 2 0 0 0-.5.8l-1.3 4.4a.5.5 0 0 0 .6.6l4.4-1.3a2 2 0 0 0 .8-.5Z"/>',trash:'<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/>',cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',l:'<path d="m15 18-6-6 6-6"/>',r:'<path d="m9 18 6-6-6-6"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',back:'<path d="m12 19-7-7 7-7M19 12H5"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',phone:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/>',tool:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9Z"/>',inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1Z"/>'};
+const P={flask:'<path d="M10 2v7.5L4.5 19A2 2 0 0 0 6.2 22h11.6a2 2 0 0 0 1.7-3L14 9.5V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/>',ext:'<path d="M7 17 17 7M7 7h10v10"/>',file:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/>',clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',alert:'<path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',check:'<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',plus:'<path d="M5 12h14M12 5v14"/>',pkg:'<path d="m16 16 2 2 4-4"/><path d="M21 10V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l2-1.1"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/>',pkgs:'<path d="M11 21.7a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7Z"/><path d="M12 22V12M3.3 7 12 12l8.7-5"/>',hist:'<path d="M3 12a9 9 0 1 0 9-9 9.8 9.8 0 0 0-6.7 2.7L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/>',pen:'<path d="M21.2 6.8a1 1 0 0 0-4-4L3.8 16.2a2 2 0 0 0-.5.8l-1.3 4.4a.5.5 0 0 0 .6.6l4.4-1.3a2 2 0 0 0 .8-.5Z"/>',trash:'<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/>',cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',l:'<path d="m15 18-6-6 6-6"/>',r:'<path d="m9 18 6-6-6-6"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',back:'<path d="m12 19-7-7 7-7M19 12H5"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',phone:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/>',tool:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9Z"/>',printer:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1Z"/>'};
 const I=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24">${P[n]}</svg>`;
 
 const DEF={labs:['Samuel','Emanuel','Rainer','Gabriel Medina','Junior'],
 types:['Prótese Total','PPR','Prótese Fixa','Prótese sobre Implante','Flex','Coroa Zircônia','Onlay Zircônia','Protocolo Zircônia','Protocolo Resina','Protocolo Grafeno','Coroa Porcelana','Coroa Resina','Coroa Cerômero','Prótese Removível Provisória','Coroa Provisória','1 elemento','Dentes Individuais','Guia Cirurgico','imediata direta','Placa de bruxismo','Provisória','rolete'],
 procedures:['Moldagem','Rolete em Cera','Montagem dos Dentes','Acrilização','Injetar','Serviço Entregue','Pronto para Entrega','Serviço Parado','Mordida em Cera na Barra','Montagem dos Dentes na Barra','Confecção da Barra','Acabamento','Aguardando moldagem inferior','Ajuste','Colocar dente','Conserto','Coroas em zircônia','Embasar','Entrega','Guia Cirurgico','Imediata','Index inf','Montagem','Placa bruxismo','Polir','Prova dos dentes','Provisória','Reembasar','Remontar','Vazar modelo']};
+const DEFCLINIC={name:'Macedo Odontologia',dentist:'',phone:'',address:''};
 const STATUS=['Aguardando','Agendado','Aguardando Ret. Pac.'];
 const MON=['Aguardando Laboratório','No Consultório','Realizado','Concluído'];
 const MES=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
@@ -86,7 +123,7 @@ const monCls={'Aguardando Laboratório':'bg-slate-100 text-slate-700','No Consul
 const AVC=['bg-teal-100 text-teal-800','bg-sky-100 text-sky-800','bg-violet-100 text-violet-800','bg-amber-100 text-amber-800','bg-rose-100 text-rose-800','bg-emerald-100 text-emerald-800','bg-indigo-100 text-indigo-800'];
 const av=n=>{const s=String(n||'?').trim().split(/\s+/);const ini=((s[0]||'?')[0]+(s.length>1?s[s.length-1][0]:'')).toUpperCase();let h=0;for(const ch of String(n))h=(h*31+ch.charCodeAt(0))>>>0;return `<span class="av ${AVC[h%AVC.length]}">${esc(ini)}</span>`};
 
-let cases=[],cfg={...DEF},mode='loading',dbRef=null,canWrite=true,note='';
+let cases=[],cfg={...DEF,clinic:{...DEFCLINIC}},mode='loading',dbRef=null,canWrite=true,note='';
 const now=new Date();
 const S={year:now.getFullYear(),month:now.getMonth(),tab:'and',q:'',st:'',proc:'',lab:'',prazo:'',lq:'',ltype:''};
 
@@ -117,7 +154,7 @@ const inMonth=c=>{const d=pd(c.send_date)||pd(c.created_at)||pd(c.delivery_date)
 
 /* armazenamento */
 const LS='proteses-local-v1';
-function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LS)||'{}');cases=j.cases||[];cfg={...DEF,...(j.cfg||{})}}catch(e){}}
+function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LS)||'{}');cases=j.cases||[];cfg={...DEF,clinic:{...DEFCLINIC},...(j.cfg||{})}}catch(e){}}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({cases,cfg}))}catch(e){}}
 const chains={};
 function q(id,fn){chains[id]=(chains[id]||Promise.resolve()).then(fn).catch(e=>{console.error(e);note='Não foi possível salvar agora. Verifique a internet e tente de novo.';render()});return chains[id]}
@@ -125,8 +162,10 @@ const ok=r=>{if(r.error)throw r.error;return r};
 function putCase(c){const i=cases.findIndex(x=>x.id===c.id);i<0?cases.push(c):cases[i]=c;render();
   if(mode==='db'){const body=JSON.parse(JSON.stringify(c));delete body.id;q(c.id,()=>dbRef.from('prosthesis_cases').upsert({id:c.id,data:body,updated_at:new Date().toISOString()}).then(ok))}else saveLocal()}
 function delCase(id){cases=cases.filter(x=>x.id!==id);render();if(mode==='db')q(id,()=>dbRef.from('prosthesis_cases').delete().eq('id',id).then(ok));else saveLocal()}
-function putCfg(){render();if(mode==='db')q('cfg',()=>dbRef.from('prosthesis_config').upsert({id:'lists',data:{labs:cfg.labs,types:cfg.types,procedures:cfg.procedures},updated_at:new Date().toISOString()}).then(ok));else saveLocal()}
+function putCfg(){render();if(mode==='db')q('cfg',()=>dbRef.from('prosthesis_config').upsert({id:'lists',data:{labs:cfg.labs,types:cfg.types,procedures:cfg.procedures,clinic:cfg.clinic},updated_at:new Date().toISOString()}).then(ok));else saveLocal()}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const osn=c=>c.os_number?String(c.os_number).padStart(4,'0'):'';
+const nextOS=()=>cases.reduce((m,c)=>Math.max(m,+c.os_number||0),0)+1;
 function logChange(c,changes){c.history=[{at:new Date().toISOString(),changes},...(c.history||[])].slice(0,60)}
 
 /* views */
@@ -165,7 +204,7 @@ function kpi(t,n,tot,ic,c1,c2,sub){const pct=tot?Math.round(n/tot*100):0;return 
 
 function filtered(){const ql=S.q.trim().toLowerCase();
   return cases.filter(inMonth).filter(c=>S.tab==='and'?!c.delivered:c.delivered)
-  .filter(c=>!ql||(c.patient_name||'').toLowerCase().includes(ql)||(c.lab||'').toLowerCase().includes(ql))
+  .filter(c=>!ql||(c.patient_name||'').toLowerCase().includes(ql)||(c.lab||'').toLowerCase().includes(ql)||osn(c).includes(ql.replace(/\D/g,'')||'§'))
   .filter(c=>!S.st||c.status===S.st).filter(c=>!S.proc||c.procedure===S.proc).filter(c=>!S.lab||c.lab===S.lab)
   .filter(c=>{if(!S.prazo)return true;const k=dl(c).k;return S.prazo==='late'?k==='late':S.prazo==='urgent'?(k==='urgent'||k==='today'):S.prazo==='ok'?k==='ok':k==='done'})
   .sort((a,b)=>S.tab==='ent'?String(b.delivered_at).localeCompare(String(a.delivered_at)):String(a.delivery_date||'9').localeCompare(String(b.delivery_date||'9')))}
@@ -173,7 +212,7 @@ function filtered(){const ql=S.q.trim().toLowerCase();
 const opt=(arr,v,all)=>`<option value="">${all}</option>`+arr.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('');
 
 function row(c){return `<tr>
-<td data-l="Paciente" class="first"><div class="flex items-center gap-3">${av(c.patient_name)}<div><div class="font-bold text-[14px]">${esc(c.patient_name)}</div>${c.appointment_at?`<div class="text-xs text-brand-700 font-semibold flex items-center gap-1 mt-0.5 whitespace-nowrap">${I('cal','!w-3.5 !h-3.5')}Retorno ${esc(fdt(c.appointment_at))}</div>`:''}${c.patient_phone?`<div class="text-xs text-slate-400 mt-0.5">${esc(c.patient_phone)}</div>`:''}</div></div></td>
+<td data-l="Paciente" class="first"><div class="flex items-center gap-3">${av(c.patient_name)}<div><div class="font-bold text-[14px]">${esc(c.patient_name)}</div>${c.os_number?`<div class="text-[11px] font-bold text-slate-400 mt-0.5">OS nº ${osn(c)}</div>`:''}${c.appointment_at?`<div class="text-xs text-brand-700 font-semibold flex items-center gap-1 mt-0.5 whitespace-nowrap">${I('cal','!w-3.5 !h-3.5')}Retorno ${esc(fdt(c.appointment_at))}</div>`:''}${c.patient_phone?`<div class="text-xs text-slate-400 mt-0.5">${esc(c.patient_phone)}</div>`:''}</div></div></td>
 <td data-l="Tipo / Arcada"><div class="space-y-1.5">${(c.arches||[]).map(a=>`<div class="flex items-center gap-2"><span class="text-[10px] font-bold rounded-md px-1.5 py-0.5 ${a.arch==='SUP'?'bg-sky-100 text-sky-800':'bg-violet-100 text-violet-800'}">${a.arch}</span><span class="font-medium text-slate-700 whitespace-nowrap">${esc(a.type)}</span></div>`).join('')}</div></td>
 <td data-l="Paciente (status)"><span class="pill ${stCls[c.status]||'bg-slate-100 text-slate-700'}"><i></i>${esc(c.status)}</span></td>
 <td data-l="Procedimento"><span class="pill bg-indigo-50 text-indigo-700">${I('tool','!w-3.5 !h-3.5')}${esc(c.procedure)}</span></td>
@@ -183,6 +222,7 @@ function row(c){return `<tr>
  ${(c.arches||[]).length?`<div class="mt-2.5 pt-2.5 border-t border-dashed border-slate-200 space-y-1.5">${c.arches.map((a,i)=>`<label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="chk" data-a="arch" data-id="${esc(c.id)}" data-i="${i}" ${a.done?'checked':''} ${canWrite?'':'disabled'} aria-label="${a.arch} concluído"><span class="text-xs font-semibold ${a.done?'text-emerald-700':'text-amber-700'}">${a.done?'Concluído':'Pendente'}</span>${c.arches.length>1?`<span class="text-[10px] font-bold text-slate-400">${a.arch}</span>`:''}</label>`).join('')}</div>`:''}</td>
 <td data-l="Ações"><div class="flex justify-end gap-0.5">
  ${canWrite?(c.delivered?`<button class="ibtn !text-amber-600 hover:!bg-amber-50" title="Voltar para Em Andamento" data-a="undeliver" data-id="${esc(c.id)}">${I('undo')}</button>`:`<button class="ibtn !text-emerald-600 hover:!bg-emerald-50" title="Marcar como Entregue" data-a="deliver" data-id="${esc(c.id)}">${I('pkg')}</button>`):''}
+ <button class="ibtn !text-brand-700 hover:!bg-brand-50" title="Imprimir OS" data-a="print" data-id="${esc(c.id)}">${I('printer')}</button>
  <button class="ibtn" title="Histórico" data-a="hist" data-id="${esc(c.id)}">${I('hist')}</button>
  ${canWrite?`<button class="ibtn" title="Editar" data-a="edit" data-id="${esc(c.id)}">${I('pen')}</button>
  <button class="ibtn hover:!text-red-600 hover:!bg-red-50" title="Excluir" data-a="del" data-id="${esc(c.id)}">${I('trash')}</button>`:''}
@@ -207,7 +247,7 @@ function main(){
    <span class="text-xs font-semibold text-slate-400">${list.length} exibido(s)${anyF?` · <button data-a="clear" class="text-brand-700 hover:underline">Limpar filtros</button>`:''}</span>
   </div>
   <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,1fr))] gap-2.5">
-   <div class="relative sm:col-span-2 xl:col-span-1"><span class="absolute left-3.5 top-[13px] text-slate-400">${I('search')}</span><input id="fq" class="inp !pl-10 !bg-slate-50 focus:!bg-white" placeholder="Buscar paciente ou laboratório..." value="${esc(S.q)}"></div>
+   <div class="relative sm:col-span-2 xl:col-span-1"><span class="absolute left-3.5 top-[13px] text-slate-400">${I('search')}</span><input id="fq" class="inp !pl-10 !bg-slate-50 focus:!bg-white" placeholder="Buscar paciente, laboratório ou nº da OS..." value="${esc(S.q)}"></div>
    <select class="sel" data-f="st" aria-label="Status">${opt(STATUS,S.st,'Todos os status')}</select>
    <select class="sel" data-f="proc" aria-label="Procedimento">${opt(cfg.procedures,S.proc,'Todos os procedimentos')}</select>
    <select class="sel" data-f="lab" aria-label="Laboratório">${opt(cfg.labs,S.lab,'Todos os laboratórios')}</select>
@@ -291,17 +331,19 @@ function form(c){
  </div></div>
  <div class="grid sm:grid-cols-2 gap-4"><div><label class="${L}">Procedimento</label>${selWith('procedure',cfg.procedures,e.procedure,'Adicionar novo...')}</div>
  <div><label class="${L}">Status do paciente</label><select class="sel" name="status">${STATUS.map(x=>`<option ${x===e.status?'selected':''}>${x}</option>`).join('')}</select></div></div>
- <div><label class="${L}">Monitoramento</label><select class="sel" name="monitoring">${MON.map(x=>`<option ${x===e.monitoring?'selected':''}>${x}</option>`).join('')}</select></div></div></div>
+ <div class="grid sm:grid-cols-2 gap-4"><div><label class="${L}">Monitoramento</label><select class="sel" name="monitoring">${MON.map(x=>`<option ${x===e.monitoring?'selected':''}>${x}</option>`).join('')}</select></div>
+ <div><label class="${L}" for="sh">Cor / escala</label><input id="sh" class="inp" name="shade" placeholder="Ex.: A2 (Vita)" value="${esc(e.shade)}"></div></div>
+ <div><label class="${L}" for="nt">Observações para o laboratório</label><textarea id="nt" name="notes" rows="3" class="inp !h-auto py-2.5" placeholder="Instruções que vão impressas na OS">${esc(e.notes)}</textarea></div></div></div>
  <div>${H('cal','Datas')}<div class="grid sm:grid-cols-2 gap-4">
  <div><label class="${L}" for="sd">Data de envio</label><input id="sd" class="inp" type="date" name="send_date" value="${esc(e.send_date)}"></div>
  <div><label class="${L}" for="dd">Data de entrega</label><input id="dd" class="inp" type="date" name="delivery_date" value="${esc(e.delivery_date)}"></div></div></div>
  <p id="ferr" class="text-sm text-red-600 font-medium hidden"></p>
 </div>
-<div class="flex justify-end gap-2 px-6 py-4 border-t border-slate-100 bg-slate-50/70 rounded-b-[20px]"><button type="button" data-a="close" class="btn btn-g">Cancelar</button><button class="btn btn-p">${c?'Salvar alterações':'Criar acompanhamento'}</button></div>
+<div class="flex justify-end gap-2 px-6 py-4 border-t border-slate-100 bg-slate-50/70 rounded-b-[20px]"><button type="button" data-a="close" class="btn btn-g">Cancelar</button><button class="btn btn-g !text-brand-700" name="andprint" value="1">${I('printer')}${c?'Salvar e imprimir OS':'Criar e imprimir OS'}</button><button class="btn btn-p">${c?'Salvar alterações':'Criar acompanhamento'}</button></div>
 <input type="hidden" name="id" value="${esc(e.id||'')}"></form>`}
-const LBL={patient_name:'Nome',patient_phone:'Telefone',lab:'Laboratório',send_date:'Data de envio',appointment_at:'Retorno do paciente',status:'Status',procedure:'Procedimento',monitoring:'Monitoramento',delivery_date:'Data de entrega',arches:'Tipo / Arcada'};
+const LBL={patient_name:'Nome',patient_phone:'Telefone',lab:'Laboratório',send_date:'Data de envio',appointment_at:'Retorno do paciente',status:'Status',procedure:'Procedimento',monitoring:'Monitoramento',delivery_date:'Data de entrega',shade:'Cor',notes:'Observações',arches:'Tipo / Arcada'};
 function openDlg(html){const d=$('#dlg');d.innerHTML=html;d.showModal()}
-function submit(f){
+function submit(f,andPrint){
   const v=k=>(f.elements[k]?.value||'').trim();
   const arches=['SUP','INF'].filter(k=>f.elements['use_'+k].checked).map(k=>({arch:k,type:v('type_'+k)}));
   const err=$('#ferr');
@@ -312,13 +354,49 @@ function submit(f){
   const old=cases.find(c=>c.id===v('id'));
   const c={...(old||{id:uid(),created_at:new Date().toISOString(),delivered:false,history:[]}),
     patient_name:v('patient_name'),patient_phone:v('patient_phone'),lab:v('lab'),send_date:v('send_date'),appointment_at:v('appointment_at'),
-    status:v('status'),procedure:v('procedure'),monitoring:v('monitoring'),delivery_date:v('delivery_date')};
+    status:v('status'),procedure:v('procedure'),monitoring:v('monitoring'),delivery_date:v('delivery_date'),shade:v('shade'),notes:(f.elements.notes?.value||'').trim()};
+  if(!c.os_number)c.os_number=nextOS();
   c.arches=arches.map(a=>{const o=(old?.arches||[]).find(x=>x.arch===a.arch&&x.type===a.type);return{...a,done:o?!!o.done:false}});
   if(old){const ch=[];for(const k in LBL){const a=k==='arches'?old.arches.map(x=>x.arch+' '+x.type).join(', '):old[k]||'',b=k==='arches'?c.arches.map(x=>x.arch+' '+x.type).join(', '):c[k]||'';if(a!==b)ch.push({f:LBL[k],from:a,to:b})}
-    if(!ch.length){$('#dlg').close();return}logChange(c,ch)}
+    if(!ch.length){$('#dlg').close();if(andPrint)printOS(c);return}logChange(c,ch)}
   else logChange(c,[{f:'Criado',from:'',to:c.patient_name}]);
-  putCase(c);$('#dlg').close();
+  putCase(c);$('#dlg').close();if(andPrint)printOS(c);
 }
+
+/* impressão da OS */
+function osHTML(c,via){const k=cfg.clinic||DEFCLINIC,ar=k2=>(c.arches||[]).find(a=>a.arch===k2);
+  const tr=(k2,lbl)=>{const a=ar(k2);return `<tr><td><span class="box">${a?'X':''}</span>${lbl}</td><td>${a?esc(a.type):''}</td><td>${a?(a.done?'Concluído':'Pendente'):''}</td></tr>`};
+  const cell=(l,v,span)=>`<div style="${span?'grid-column:span '+span:''}"><span class="l">${l}</span><div class="v">${v||'&nbsp;'}</div></div>`;
+  return `<section class="os">
+ <div class="os-h"><div><b class="cl">${esc(k.name||'Clínica')}</b>${k.dentist?`<small>Responsável: ${esc(k.dentist)}</small>`:''}${k.phone||k.address?`<small>${esc([k.phone,k.address].filter(Boolean).join(' · '))}</small>`:''}<span class="via">${via}</span></div>
+ <div class="os-t"><div class="k">ORDEM DE SERVIÇO · PRÓTESE</div><div class="n">Nº ${osn(c)||'—'}</div><small>Emitida em ${new Date().toLocaleDateString('pt-BR')}</small></div></div>
+ <div class="os-g" style="grid-template-columns:2fr 1fr 1fr">${cell('Laboratório',esc(c.lab))}${cell('Data de envio',c.send_date?fd(c.send_date):'')}${cell('Prazo de entrega',c.delivery_date?fd(c.delivery_date):'')}
+ ${cell('Paciente',esc(c.patient_name),2)}${cell('Retorno do paciente',esc(fdt(c.appointment_at)))}
+ ${cell('Etapa / procedimento',esc(c.procedure),2)}${cell('Cor / escala',esc(c.shade))}</div>
+ <table><thead><tr><th style="width:32%">Arcada</th><th>Tipo de prótese</th><th style="width:20%">Situação</th></tr></thead><tbody>${tr('SUP','Superior')}${tr('INF','Inferior')}</tbody></table>
+ <div class="obs"><span style="font-size:7pt;font-weight:700;color:#444;display:block">Observações</span>${esc(c.notes||'')}</div>
+ <div class="sig"><div>Cirurgião-dentista${k.dentist?' · '+esc(k.dentist):''}</div><div>Recebido pelo laboratório em ____/____/______</div></div>
+</section>`}
+function printOS(c){
+  if(!c.os_number){const n={...c,os_number:nextOS()};putCase(n);c=n}
+  $('#print').innerHTML=osHTML(c,'Via do laboratório')+'<div class="cut"><span>✂ recorte aqui</span></div>'+osHTML(c,'Via da clínica');
+  setTimeout(()=>{try{window.print()}catch(e){}},80);
+  const n={...cases.find(x=>x.id===c.id)||c};logChange(n,[{f:'OS impressa',from:'',to:'Nº '+osn(n)}]);putCase(n);
+}
+window.addEventListener('afterprint',()=>{$('#print').innerHTML=''});
+function settingsForm(){const k=cfg.clinic||DEFCLINIC,L='block text-[13px] font-semibold text-slate-700 mb-1.5';
+  return `<form id="cfgf" class="p-6"><div class="flex justify-between gap-4 mb-1"><h2 class="text-lg font-extrabold">Dados da clínica</h2><button type="button" data-a="close" class="ibtn" aria-label="Fechar">${I('x')}</button></div>
+<p class="text-sm text-slate-500 mb-5">Aparecem no cabeçalho de todas as ordens de serviço impressas.</p>
+<div class="grid gap-4"><div><label class="${L}" for="c1">Nome da clínica</label><input id="c1" class="inp" name="name" value="${esc(k.name)}"></div>
+<div><label class="${L}" for="c2">Cirurgião-dentista responsável</label><input id="c2" class="inp" name="dentist" placeholder="Ex.: Dr. Nome Sobrenome · CRO 00000" value="${esc(k.dentist)}"></div>
+<div class="grid sm:grid-cols-2 gap-4"><div><label class="${L}" for="c3">Telefone</label><input id="c3" class="inp" name="phone" value="${esc(k.phone)}"></div>
+<div><label class="${L}" for="c4">Endereço</label><input id="c4" class="inp" name="address" value="${esc(k.address)}"></div></div></div>
+<div class="flex justify-end gap-2 mt-6"><button type="button" data-a="close" class="btn btn-g">Cancelar</button><button class="btn btn-p">Salvar</button></div></form>`}
+function saveSettings(f){const g=k=>(f.elements[k].value||'').trim();cfg={...cfg,clinic:{name:g('name'),dentist:g('dentist'),phone:g('phone'),address:g('address')}};putCfg();$('#dlg').close()}
+let installEvt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;$('#installBtn').classList.remove('hidden')});
+window.addEventListener('appinstalled',()=>{installEvt=null;$('#installBtn').classList.add('hidden')});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 /* eventos */
 document.addEventListener('click',ev=>{
@@ -332,6 +410,9 @@ document.addEventListener('click',ev=>{
   else if(a==='seeprazo'){Object.assign(S,{tab:'and',prazo:b.dataset.v,month:null});if(location.hash)location.hash='';render();$('table')?.scrollIntoView({behavior:'smooth',block:'start'})}
   else if(a==='dismiss'){dismissed[b.dataset.v]=1;render()}
   else if(a==='new')openDlg(form());
+  else if(a==='print'&&c)printOS(c);
+  else if(a==='settings')openDlg(settingsForm());
+  else if(a==='install'&&installEvt){installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null;$('#installBtn').classList.add('hidden')})}
   else if(a==='edit'&&c)openDlg(form(c));
   else if(a==='close')$('#dlg').close();
   else if(a==='deliver'&&c){const n={...c,delivered:true,delivered_at:new Date().toISOString()};logChange(n,[{f:'Entrega',from:'Em andamento',to:'Entregue'}]);putCase(n)}
@@ -350,7 +431,7 @@ document.addEventListener('change',ev=>{const t=ev.target;
   else if(t.dataset.a==='arch'){const c=cases.find(x=>x.id===t.dataset.id);if(!c)return;const n={...c,arches:c.arches.map((a,i)=>i==+t.dataset.i?{...a,done:t.checked}:a)};const a=n.arches[+t.dataset.i];logChange(n,[{f:a.arch+' '+a.type,from:t.checked?'Pendente':'Concluído',to:t.checked?'Concluído':'Pendente'}]);putCase(n)}
 });
 document.addEventListener('input',ev=>{if(ev.target.id==='fq'){S.q=ev.target.value;render()}else if(ev.target.id==='lq'){S.lq=ev.target.value;render()}});
-document.addEventListener('submit',ev=>{ev.preventDefault();submit(ev.target)});
+document.addEventListener('submit',ev=>{ev.preventDefault();if(ev.target.id==='cfgf')return saveSettings(ev.target);submit(ev.target,ev.submitter&&ev.submitter.name==='andprint')});
 $('#dlg').addEventListener('click',ev=>{if(ev.target.id==='dlg')ev.target.close()});
 window.addEventListener('hashchange',()=>{S.lq='';S.ltype='';render();try{scrollTo(0,0)}catch(e){}});
 
@@ -364,7 +445,7 @@ render();
     const [a,b]=await Promise.all([sb.from('prosthesis_cases').select('id,data').limit(5000),sb.from('prosthesis_config').select('data').eq('id','lists').maybeSingle()]);
     if(a.error)throw a.error;
     cases=a.data.map(r=>({...r.data,id:r.id}));
-    if(b.data&&b.data.data){const d=b.data.data;cfg={labs:d.labs||DEF.labs,types:d.types||DEF.types,procedures:d.procedures||DEF.procedures}}
+    if(b.data&&b.data.data){const d=b.data.data;cfg={labs:d.labs||DEF.labs,types:d.types||DEF.types,procedures:d.procedures||DEF.procedures,clinic:{...DEFCLINIC,...(d.clinic||{})}}}
     mode='db';if(note.startsWith('Não foi possível carregar'))note='';render();
   }
   try{await load()}catch(e){console.error(e);note='Não foi possível carregar os dados. Verifique a internet e recarregue a página.';mode='db';render();return}
